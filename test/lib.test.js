@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildGraph, summarize } from "../src/lib/graph.js";
-import { layoutTree, onTree, rng } from "../src/lib/layout.js";
+import { APEX_Y, NESTLE, layoutTree, radiusFor, rng, surfaceRadius } from "../src/lib/layout.js";
 import { isNpmName, packageUrl, parseManifest, parseRepoInput } from "../src/lib/manifest.js";
 import { loadRepo } from "../src/lib/sources.js";
 
@@ -48,7 +48,7 @@ test("buildGraph grows breadth-first, counts shared dependents and respects limi
   assert.deepEqual(by.c.dependents, ["a", "b"]);
   assert.deepEqual(by.d.dependents, ["a", "c"]);
   assert.equal(by.c.depth, 2);
-  assert.deepEqual(summarize(g), { count: 4, direct: 2, depth: 2, mostShared: { name: "c", by: 2 } });
+  assert.deepEqual(summarize(g), { found: 4, truncated: false, count: 4, direct: 2, depth: 2, mostShared: { name: "c", by: 2 } });
 
   const withDev = await buildGraph(root, { fetchDeps: async (n) => registry[n], includeDev: true });
   assert.ok(withDev.nodes.find((n) => n.name === "dev1").dev);
@@ -56,6 +56,13 @@ test("buildGraph grows breadth-first, counts shared dependents and respects limi
   const small = await buildGraph(root, { fetchDeps: async (n) => registry[n], maxNodes: 3 });
   assert.equal(small.nodes.length, 3);
   assert.ok(small.truncated);
+  assert.equal(small.found, 4, "packages that didn't fit still count toward the total");
+
+  // Slow and fast replies must not change which packages make the cut.
+  const jittery = (n) => new Promise((res) => setTimeout(() => res(registry[n]), Math.random() * 20));
+  const a1 = await buildGraph(root, { fetchDeps: jittery, maxNodes: 3 });
+  const a2 = await buildGraph(root, { fetchDeps: jittery, maxNodes: 3 });
+  assert.deepEqual(a1, a2);
 
   const flaky = await buildGraph(root, { fetchDeps: async (n) => (n === "a" ? Promise.reject(new Error("x")) : registry[n]) });
   assert.deepEqual(flaky.failed, ["a"]);
@@ -67,20 +74,25 @@ test("buildGraph grows breadth-first, counts shared dependents and respects limi
   assert.equal(toolsOnly.nodes.length, 1, "a dev-only project still gets a tree");
 });
 
-test("layoutTree is deterministic, keeps ornaments on the tree and never overlaps", () => {
+test("layoutTree is deterministic, hangs ornaments on the branches and never overlaps", () => {
   const nodes = Array.from({ length: 160 }, (_, i) => ({ name: `p${i}`, depth: 1 + (i % 3), dependents: Array.from({ length: 1 + (i % 7 === 0 ? 9 : i % 3) }, (_, j) => `d${j}`) }));
   const one = layoutTree(nodes, "seed");
   assert.deepEqual(layoutTree(nodes, "seed"), one);
-  assert.ok(one.placed.length >= 150, `placed ${one.placed.length}`);
-  for (const p of one.placed) assert.ok(onTree(p.x, p.y, p.r * 0.99), `${p.name} is off the tree`);
+  assert.equal(one.placed.length + one.hidden.length, 160);
+  assert.ok(one.placed.length >= 155, `placed ${one.placed.length}`);
+  for (const p of one.placed) {
+    const out = Math.hypot(p.x, p.z) - surfaceRadius(p.y);
+    assert.ok(Math.abs(out - p.r * NESTLE) < 0.01, `${p.name} isn't on the branches`);
+    assert.ok(p.y > 0.7 && p.y < APEX_Y, `${p.name} at y ${p.y}`);
+  }
   for (let i = 0; i < one.placed.length; i++)
     for (let j = i + 1; j < one.placed.length; j++) {
       const a = one.placed[i];
       const b = one.placed[j];
-      assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r, `${a.name} overlaps ${b.name}`);
+      assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) >= a.r + b.r, `${a.name} overlaps ${b.name}`);
     }
-  const r = rng("x");
-  assert.equal(r(), rng("x")());
+  assert.ok(radiusFor(10, 30) > radiusFor(1, 30), "more dependents, bigger ornament");
+  assert.equal(rng("x")(), rng("x")());
 });
 
 test("loadRepo tries the usual manifests and branches", async () => {

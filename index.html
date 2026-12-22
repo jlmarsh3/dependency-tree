@@ -18,8 +18,8 @@
         <p class="eyebrow">Merry Christmas from Josh Marsh</p>
         <h1>Your code, as a Christmas tree</h1>
         <p class="lede">
-          Paste a public GitHub repo or an npm package. Its dependencies grow into a tree: every ornament is a package,
-          and the more of the tree that depends on it, the bigger it hangs.
+          Paste a public GitHub repo or an npm package. Its dependencies grow into a tree you can spin and zoom: every
+          ornament is a package, and the more of the tree that depends on it, the bigger it hangs.
         </p>
       </header>
 
@@ -40,9 +40,9 @@
 
       <section class="stage" aria-live="polite">
         <div id="status" class="status"></div>
-        <svg id="tree" viewBox="0 0 800 900" role="img" aria-labelledby="tree-title">
-          <title id="tree-title">Dependency tree</title>
-        </svg>
+        <div id="scene" class="scene"></div>
+        <p class="hint">Drag to spin · click the tree, then scroll or pinch to zoom · click an ornament to fly to it</p>
+        <button type="button" id="reset" class="reset">Reset view</button>
         <div id="tip" class="tip" hidden></div>
       </section>
 
@@ -74,7 +74,9 @@
           For Python, Go and .NET projects it shows direct dependencies only.
         </p>
         <p>
-          Fittingly, the page itself has zero dependencies: plain HTML, CSS and JavaScript, with no framework and no build step.
+          The tree is drawn with <a href="https://threejs.org">three.js</a>, the page's one and only dependency: plain HTML, CSS and
+          JavaScript otherwise, with no framework and no build step. Grow
+          <a href="?q=jlmarsh3/dependency-tree">this page's own tree</a> and you'll find a single, slightly lonely ornament.
         </p>
         <h2>How I built it</h2>
         <p>
@@ -88,6 +90,9 @@
         <a href="https://joshmarsh.io">joshmarsh.io</a> · Merry Christmas and happy holidays 🎄
       </footer>
     </main>
-    <script type="module" src="src/app.js"></script>
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/" } }
+    </script>
+    <script type="module" src="src/main.js"></script>
   </body>
 </html>

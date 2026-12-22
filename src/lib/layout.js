@@ -1,4 +1,5 @@
-// Hang ornaments on the tree: bigger ornaments for packages more of the graph depends on.
+// Hang ornaments on a 3D tree: bigger ornaments for packages more of the graph depends on.
+// Units are scene units; y is up, the ground is y = 0.
 
 /** Small, fast, seedable PRNG so the same repo always grows the same tree. */
 export function rng(seedText) {
@@ -17,63 +18,64 @@ export function rng(seedText) {
   };
 }
 
-export const TREE = {
-  cx: 400,
-  apexY: 150,
-  baseY: 770,
-  halfBase: 310,
-  // Three stacked layers of branches: [top y, bottom y, half width at the bottom].
-  tiers: [
-    [140, 400, 150],
-    [270, 590, 240],
-    [440, 778, 324],
-  ],
-};
+/** Stacked cones of branches: [base y, tip y, base radius]. */
+export const TIERS = [
+  [0.7, 3.4, 2.5],
+  [2.0, 4.5, 1.95],
+  [3.1, 5.4, 1.4],
+  [4.1, 6.2, 0.85],
+];
+export const APEX_Y = 6.2;
+export const ORNAMENT_Y = [0.95, 5.55];
 
-/** Half the tree's outline width at height y (0 above the apex). */
-export function halfWidthAt(y, tree = TREE) {
-  if (y <= tree.apexY) return 0;
-  return ((Math.min(y, tree.baseY) - tree.apexY) / (tree.baseY - tree.apexY)) * tree.halfBase;
+/** Distance from the trunk to the outside of the branches at height y. */
+export function surfaceRadius(y) {
+  let r = 0;
+  for (const [base, tip, rb] of TIERS) if (y >= base && y <= tip) r = Math.max(r, (rb * (tip - y)) / (tip - base));
+  return r;
 }
 
-/** Is a circle fully on one layer of branches (not hanging in the gap between layers)? */
-export function onTree(x, y, r, tree = TREE) {
-  if (y - r < tree.apexY + 30 || y + r > tree.baseY - 6) return false;
-  return tree.tiers.some(([top, bottom, half]) => {
-    if (y - r < top + 24 || y + r > bottom - 14) return false;
-    const w = ((y - top) / (bottom - top)) * half;
-    return Math.abs(x - tree.cx) + r * 1.2 + 4 <= w;
-  });
+/** Just under the drooping edge of the layer above, an ornament would be hidden from most angles. */
+export function underSkirt(y) {
+  return TIERS.some(([base]) => base > y && base - y < 0.45);
 }
 
 export function radiusFor(dependents, count) {
-  const base = count > 120 ? 7.5 : count > 60 ? 9.5 : count > 25 ? 12 : 16;
-  return Math.min(30, base + 4.2 * Math.sqrt(Math.max(0, dependents - 1)));
+  const base = count > 120 ? 0.11 : count > 60 ? 0.13 : count > 25 ? 0.16 : 0.2;
+  return Math.min(0.38, base + 0.075 * Math.sqrt(Math.max(0, dependents - 1)));
 }
 
+/** How far out from the branch surface an ornament's centre sits (it nestles in a little). */
+export const NESTLE = 0.55;
+
 /**
- * @returns {{ placed: { name: string, x: number, y: number, r: number }[], hidden: string[] }}
+ * @returns {{ placed: { name: string, x: number, y: number, z: number, r: number }[], hidden: string[] }}
  */
-export function layoutTree(nodes, seed, tree = TREE) {
+export function layoutTree(nodes, seed) {
   const rand = rng(seed);
   const order = [...nodes].sort((a, b) => b.dependents.length - a.dependents.length || a.depth - b.depth || a.name.localeCompare(b.name));
   const placed = [];
   const hidden = [];
-  const gap = 3;
+  const gap = 0.035;
+  const [y0, y1] = ORNAMENT_Y;
+  const maxR = surfaceRadius(y0);
 
   for (const n of order) {
     let r = radiusFor(n.dependents.length, nodes.length);
     let spot = null;
     for (let shrink = 0; shrink < 4 && !spot; shrink++, r *= 0.82) {
-      for (let tries = 0; tries < 400; tries++) {
-        // Bias toward the wide lower half so the top doesn't crowd.
-        const y = tree.apexY + 30 + Math.sqrt(rand()) * (tree.baseY - tree.apexY - 36);
-        const w = halfWidthAt(y, tree);
-        const x = tree.cx + (rand() * 2 - 1) * w;
-        if (!onTree(x, y, r, tree)) continue;
-        if (placed.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 < (p.r + r + gap) ** 2)) continue;
-        spot = { name: n.name, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, r: Math.round(r * 10) / 10 };
-        break;
+      for (let tries = 0; tries < 600 && !spot; tries++) {
+        const y = y0 + rand() * (y1 - y0);
+        const s = surfaceRadius(y);
+        if (rand() * maxR > s) continue; // spread by surface area: wider rings get more ornaments
+        if (y - r < y0 - 0.2 || s < r * 1.2 || underSkirt(y + r * 0.5)) continue;
+        const a = rand() * Math.PI * 2;
+        const d = s + r * NESTLE;
+        const x = Math.cos(a) * d;
+        const z = Math.sin(a) * d;
+        if (placed.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2 < (p.r + r + gap) ** 2)) continue;
+        const round = (v) => Math.round(v * 1000) / 1000;
+        spot = { name: n.name, x: round(x), y: round(y), z: round(z), r: round(r) };
       }
     }
     if (spot) placed.push(spot);

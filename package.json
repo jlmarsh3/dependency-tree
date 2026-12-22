@@ -2,6 +2,8 @@
   "name": "dependency-tree",
   "private": true,
   "type": "module",
-  "description": "Your code, as a Christmas tree. Zero dependencies.",
+  "description": "Your code, as a Christmas tree, in 3D.",
+  "dependencies": { "three": "0.188.0" },
+  "//": "three.js is vendored in vendor/three (no install or build step); it is listed here so the page can grow its own tree.",
   "scripts": { "test": "node --test", "start": "python3 -m http.server 3200" }
 }
