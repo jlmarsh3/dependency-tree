@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your code, as a Christmas tree</title>
+    <meta name="description" content="Paste a GitHub repo and watch its dependencies grow into a Christmas tree. Runs entirely in your browser." />
+    <meta property="og:title" content="Your code, as a Christmas tree" />
+    <meta property="og:description" content="Paste a GitHub repo and watch its dependencies grow into a Christmas tree." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l10 26H6z' fill='%232f8f5b'/%3E%3Ccircle cx='16' cy='4' r='3' fill='%23f5c542'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="snow" aria-hidden="true"></canvas>
+    <main>
+      <header>
+        <p class="eyebrow">Merry Christmas from Josh Marsh</p>
+        <h1>Your code, as a Christmas tree</h1>
+        <p class="lede">
+          Paste a public GitHub repo or an npm package. Its dependencies grow into a tree: every ornament is a package,
+          and the more of the tree that depends on it, the bigger it hangs.
+        </p>
+      </header>
+
+      <form id="form" autocomplete="off">
+        <label for="q" class="sr-only">GitHub repo or npm package</label>
+        <input id="q" name="q" placeholder="github.com/owner/repo, owner/repo or an npm package" spellcheck="false" />
+        <button type="submit">Grow it</button>
+        <label class="check"><input type="checkbox" id="dev" /> include dev dependencies</label>
+      </form>
+      <p class="samples">
+        Try:
+        <button type="button" data-q="expressjs/express">express</button>
+        <button type="button" data-q="vitejs/vite/tree/main/packages/vite">vite</button>
+        <button type="button" data-q="eslint">eslint</button>
+        <button type="button" data-q="psf/requests">requests (Python)</button>
+        <span class="or">or drop a package.json, pyproject.toml, requirements.txt, go.mod or .csproj anywhere on the page</span>
+      </p>
+
+      <section class="stage" aria-live="polite">
+        <div id="status" class="status"></div>
+        <svg id="tree" viewBox="0 0 800 900" role="img" aria-labelledby="tree-title">
+          <title id="tree-title">Dependency tree</title>
+        </svg>
+        <div id="tip" class="tip" hidden></div>
+      </section>
+
+      <p id="caption" class="caption"></p>
+      <div class="actions">
+        <button type="button" id="png">Download image</button>
+        <button type="button" id="link">Copy link</button>
+      </div>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="dot d1"></span>direct dependency</li>
+        <li><span class="dot d2"></span>pulled in by one</li>
+        <li><span class="dot d3"></span>a level deeper</li>
+        <li><span class="dot dev"></span>dev dependency</li>
+      </ul>
+
+      <details class="list">
+        <summary>All ornaments as a list</summary>
+        <table>
+          <thead><tr><th>Package</th><th>Level</th><th>Packages that depend on it</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </details>
+
+      <section class="about">
+        <h2>How it works</h2>
+        <p>
+          Everything runs in your browser. The page reads the repo's manifest straight from GitHub, then asks the public
+          npm registry what each package depends on, three levels deep. Nothing is sent anywhere else, and nothing is stored.
+          For Python, Go and .NET projects it shows direct dependencies only.
+        </p>
+        <p>
+          Fittingly, the page itself has zero dependencies: plain HTML, CSS and JavaScript, with no framework and no build step.
+        </p>
+        <h2>How I built it</h2>
+        <p>
+          I built this with Claude Code, the same way I build most things now: I describe what I want, an AI agent plans it,
+          writes the code and the tests, and I review, steer and ship. The source is
+          <a href="https://github.com/jlmarsh3/dependency-tree">on GitHub</a>.
+        </p>
+      </section>
+
+      <footer>
+        <a href="https://joshmarsh.io">joshmarsh.io</a> · Merry Christmas and happy holidays 🎄
+      </footer>
+    </main>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

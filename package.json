@@ -1,0 +1,7 @@
+{
+  "name": "dependency-tree",
+  "private": true,
+  "type": "module",
+  "description": "Your code, as a Christmas tree. Zero dependencies.",
+  "scripts": { "test": "node --test", "start": "python3 -m http.server 3200" }
+}
